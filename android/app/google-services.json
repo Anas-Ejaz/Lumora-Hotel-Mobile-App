@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "656039276549",
+    "project_id": "mad-lumora",
+    "storage_bucket": "mad-lumora.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:656039276549:android:b3f3ceb32e24c03c2fec6c",
+        "android_client_info": {
+          "package_name": "com.example.lumora_hotel_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7i0xAFBFjrc4ghrDubosgqZ46voMNk_A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
