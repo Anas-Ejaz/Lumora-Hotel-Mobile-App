@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core/firebase_core.dart' hide FirebaseService;
 import 'firebase_options.dart';
 
 import 'constants.dart';
+import 'firebase_service.dart';
 import 'screens/welcome_screen.dart';
 
 // ---------- Start of the app ----------
@@ -12,6 +13,12 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  // Seed sample rooms & reviews once if Firestore is empty
+  try {
+    await FirebaseService.seedSampleData();
+  } catch (e) {
+    // Ignore seed error on startup (e.g. if offline)
+  }
   runApp(const MyApp());
 }
 class MyApp extends StatelessWidget {

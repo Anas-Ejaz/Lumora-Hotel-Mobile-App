@@ -93,12 +93,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Forgot password
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
-                  children: const [
-                    Text('Forgot password?',
-                        style: TextStyle(
-                            color: kMainText,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold)),
+                  children: [
+                    GestureDetector(
+                      onTap: () async {
+                        String email = emailController.text.trim();
+                        if (email.isEmpty) {
+                          showMessage('Enter your email first to reset password');
+                          return;
+                        }
+                        try {
+                          await FirebaseService.resetPassword(email);
+                          showMessage('Password reset email sent to $email');
+                        } on FirebaseAuthException catch (e) {
+                          showMessage('${e.code}: ${e.message}');
+                        }
+                      },
+                      child: const Text('Forgot password?',
+                          style: TextStyle(
+                              color: kMainText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 28),
@@ -172,7 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       bgColor: Colors.transparent,
                       textColor: kMainText,
                       borderColor: Colors.white.withAlpha(50),
-                      onTap: () {},
+                      onTap: () {
+                        showMessage('Please log in with email and password');
+                      },
                     ),
                     PillButton(
                       text: 'Apple',
@@ -181,7 +198,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       bgColor: Colors.transparent,
                       textColor: kMainText,
                       borderColor: Colors.white.withAlpha(50),
-                      onTap: () {},
+                      onTap: () {
+                        showMessage('Please log in with email and password');
+                      },
                     ),
                   ],
                 ),

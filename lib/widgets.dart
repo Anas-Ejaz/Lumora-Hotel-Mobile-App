@@ -19,6 +19,7 @@ class Room {
   final String details;
   final String price;
   final String mood;
+  final String category; // Deluxe, Suite, Family, Penthouse
   final String image;
   final String number;
   final String status;
@@ -28,19 +29,31 @@ class Room {
     required this.name,
     required this.price,
     required this.mood,
+    this.category = '',
     required this.image,
     this.details = '',
     this.number = '',
     this.status = '',
   });
 
+  // Pick a default category from the room name if none is saved yet
+  static String guessCategory(String name) {
+    String lower = name.toLowerCase();
+    if (lower.contains('family')) return 'Family';
+    if (lower.contains('penthouse')) return 'Penthouse';
+    if (lower.contains('suite')) return 'Suite';
+    return 'Deluxe';
+  }
+
   // Room -> Map (to save in Firestore)
   Map<String, dynamic> toMap() {
+    String finalCategory = category.isNotEmpty ? category : guessCategory(name);
     return {
       'name': name,
       'details': details,
       'price': price,
       'mood': mood,
+      'category': finalCategory,
       'image': image,
       'number': number,
       'status': status,
@@ -49,12 +62,16 @@ class Room {
 
   // Map -> Room (to read from Firestore)
   factory Room.fromMap(String id, Map<String, dynamic> data) {
+    String roomName = data['name'] ?? '';
+    String savedCategory = data['category'] ?? '';
     return Room(
       id: id,
-      name: data['name'] ?? '',
+      name: roomName,
       details: data['details'] ?? '',
       price: data['price'] ?? '',
       mood: data['mood'] ?? 'Dark',
+      category:
+          savedCategory.isNotEmpty ? savedCategory : guessCategory(roomName),
       image: data['image'] ?? img1,
       number: data['number'] ?? '',
       status: data['status'] ?? 'Available',
@@ -67,6 +84,209 @@ class Room {
     if (mood == 'Bright') return img3;
     return img1;
   }
+}
+
+// ---------- User data ----------
+class AppUser {
+  final String id; // Firestore document id (or Firebase Auth uid)
+  final String name;
+  final String email;
+  final String phone;
+  final String role; // "admin" or "user"
+  final String createdAt;
+
+  AppUser({
+    this.id = '',
+    required this.name,
+    required this.email,
+    this.phone = '',
+    this.role = 'user',
+    this.createdAt = '',
+  });
+
+  // AppUser -> Map (to save in Firestore)
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'role': role,
+      'createdAt': createdAt,
+    };
+  }
+
+  // Map -> AppUser (to read from Firestore)
+  factory AppUser.fromMap(String id, Map<String, dynamic> data) {
+    return AppUser(
+      id: id,
+      name: data['name'] ?? '',
+      email: data['email'] ?? '',
+      phone: data['phone'] ?? '',
+      role: data['role'] ?? 'user',
+      createdAt: data['createdAt'] ?? '',
+    );
+  }
+
+  // First two letters of name, e.g. "Fatima Naeem" -> "FN"
+  String get initials {
+    List<String> parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts[0].isEmpty) return 'U';
+    if (parts.length == 1) {
+      return parts[0].length >= 2
+          ? parts[0].substring(0, 2).toUpperCase()
+          : parts[0][0].toUpperCase();
+    }
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+}
+
+// ---------- Booking data ----------
+class Booking {
+  final String id; // Firestore document id
+  final String bookingNumber; // e.g. "Booking #LM-2041"
+  final String userId;
+  final String userName;
+  final String roomId;
+  final String roomName;
+  final String roomImage;
+  final String mood;
+  final int brightness;
+  final String checkIn;
+  final String checkOut;
+  final int nights;
+  final int totalAmount;
+  final String total; // formatted e.g. "Rs. 84,000"
+  final String status; // "Confirmed", "Pending", "Completed", "Cancelled"
+  final String createdAt;
+
+  Booking({
+    this.id = '',
+    required this.bookingNumber,
+    required this.userId,
+    required this.userName,
+    this.roomId = '',
+    required this.roomName,
+    required this.roomImage,
+    required this.mood,
+    this.brightness = 7,
+    required this.checkIn,
+    required this.checkOut,
+    required this.nights,
+    required this.totalAmount,
+    required this.total,
+    this.status = 'Confirmed',
+    this.createdAt = '',
+  });
+
+  // Booking -> Map (to save in Firestore)
+  Map<String, dynamic> toMap() {
+    return {
+      'bookingNumber': bookingNumber,
+      'userId': userId,
+      'userName': userName,
+      'roomId': roomId,
+      'roomName': roomName,
+      'roomImage': roomImage,
+      'mood': mood,
+      'brightness': brightness,
+      'checkIn': checkIn,
+      'checkOut': checkOut,
+      'nights': nights,
+      'totalAmount': totalAmount,
+      'total': total,
+      'status': status,
+      'createdAt': createdAt,
+    };
+  }
+
+  // Map -> Booking (to read from Firestore)
+  factory Booking.fromMap(String id, Map<String, dynamic> data) {
+    return Booking(
+      id: id,
+      bookingNumber: data['bookingNumber'] ?? 'Booking #LM-0000',
+      userId: data['userId'] ?? '',
+      userName: data['userName'] ?? 'Guest',
+      roomId: data['roomId'] ?? '',
+      roomName: data['roomName'] ?? '',
+      roomImage: data['roomImage'] ?? img1,
+      mood: data['mood'] ?? 'Dark',
+      brightness: (data['brightness'] ?? 7) as int,
+      checkIn: data['checkIn'] ?? '',
+      checkOut: data['checkOut'] ?? '',
+      nights: (data['nights'] ?? 1) as int,
+      totalAmount: (data['totalAmount'] ?? 0) as int,
+      total: data['total'] ?? 'Rs. 0',
+      status: data['status'] ?? 'Confirmed',
+      createdAt: data['createdAt'] ?? '',
+    );
+  }
+}
+
+// ---------- Room Review data ----------
+class RoomReview {
+  final String id; // Firestore document id
+  final String roomName;
+  final String userId;
+  final String userName;
+  final int rating; // 1 to 5
+  final String comment;
+  final String createdAt;
+
+  RoomReview({
+    this.id = '',
+    required this.roomName,
+    required this.userId,
+    required this.userName,
+    required this.rating,
+    required this.comment,
+    this.createdAt = '',
+  });
+
+  // RoomReview -> Map (to save in Firestore)
+  Map<String, dynamic> toMap() {
+    return {
+      'roomName': roomName,
+      'userId': userId,
+      'userName': userName,
+      'rating': rating,
+      'comment': comment,
+      'createdAt': createdAt,
+    };
+  }
+
+  // Map -> RoomReview (to read from Firestore)
+  factory RoomReview.fromMap(String id, Map<String, dynamic> data) {
+    return RoomReview(
+      id: id,
+      roomName: data['roomName'] ?? '',
+      userId: data['userId'] ?? '',
+      userName: data['userName'] ?? 'Guest',
+      rating: (data['rating'] ?? 5) as int,
+      comment: data['comment'] ?? '',
+      createdAt: data['createdAt'] ?? '',
+    );
+  }
+}
+
+// ---------- Price helpers ----------
+int parsePrice(String priceText) {
+  String digits = priceText.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return 0;
+  return int.tryParse(digits) ?? 0;
+}
+
+String formatPrice(int amount) {
+  String s = amount.toString();
+  String result = '';
+  int count = 0;
+  for (int i = s.length - 1; i >= 0; i--) {
+    if (count > 0 && count % 3 == 0) {
+      result = ',$result';
+    }
+    result = s[i] + result;
+    count++;
+  }
+  return 'Rs. $result';
 }
 
 // ---------- Photo header used by Login and Signup ----------
@@ -143,11 +363,12 @@ class PhotoHeader extends StatelessWidget {
 }
 
 // ---------- Text field with an icon (pill shape) ----------
-class LumoraTextField extends StatelessWidget {
+class LumoraTextField extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
   final IconData icon;
   final bool isPassword;
+  final ValueChanged<String>? onChanged;
 
   const LumoraTextField({
     super.key,
@@ -155,22 +376,44 @@ class LumoraTextField extends StatelessWidget {
     required this.hint,
     required this.icon,
     this.isPassword = false,
+    this.onChanged,
   });
+
+  @override
+  State<LumoraTextField> createState() => _LumoraTextFieldState();
+}
+
+class _LumoraTextFieldState extends State<LumoraTextField> {
+  bool hideText = true;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
-      controller: controller,
-      obscureText: isPassword,
+      controller: widget.controller,
+      obscureText: widget.isPassword ? hideText : false,
+      onChanged: widget.onChanged,
       style: const TextStyle(color: kMainText, fontSize: 15),
       decoration: InputDecoration(
         filled: true,
         fillColor: kCard,
-        hintText: hint,
+        hintText: widget.hint,
         hintStyle: const TextStyle(color: kMuted, fontSize: 15),
-        prefixIcon: Icon(icon, color: kMuted, size: 20),
-        suffixIcon: isPassword
-            ? const Icon(Icons.visibility_outlined, color: kMuted, size: 20)
+        prefixIcon: Icon(widget.icon, color: kMuted, size: 20),
+        suffixIcon: widget.isPassword
+            ? IconButton(
+                icon: Icon(
+                  hideText
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: kMuted,
+                  size: 20,
+                ),
+                onPressed: () {
+                  setState(() {
+                    hideText = !hideText;
+                  });
+                },
+              )
             : null,
         contentPadding: const EdgeInsets.symmetric(vertical: 18),
         border: OutlineInputBorder(
@@ -424,7 +667,7 @@ class PhotoCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         border: selected ? Border.all(color: kLavender, width: 3) : null,
-        image: DecorationImage(image: AssetImage(image), fit: BoxFit.cover),
+        image: DecorationImage(image: roomImage(image), fit: BoxFit.cover),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -613,8 +856,16 @@ class QuickToolCard extends StatelessWidget {
 class BigRoomCard extends StatelessWidget {
   final Room room;
   final Function onTap;
+  final bool isWishlisted;
+  final Function? onToggleWishlist;
 
-  const BigRoomCard({super.key, required this.room, required this.onTap});
+  const BigRoomCard({
+    super.key,
+    required this.room,
+    required this.onTap,
+    this.isWishlisted = false,
+    this.onToggleWishlist,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -644,10 +895,15 @@ class BigRoomCard extends StatelessWidget {
                   textColor: kMainText,
                 ),
                 RoundIconButton(
-                  icon: Icons.favorite_border,
+                  icon: isWishlisted ? Icons.favorite : Icons.favorite_border,
+                  iconColor: isWishlisted ? kLavender : kMainText,
                   size: 38,
                   bgColor: Colors.black.withAlpha(130),
-                  onTap: () {},
+                  onTap: () {
+                    if (onToggleWishlist != null) {
+                      onToggleWishlist!();
+                    }
+                  },
                 ),
               ],
             ),
@@ -710,8 +966,14 @@ class BigRoomCard extends StatelessWidget {
 class WishlistCard extends StatelessWidget {
   final Room room;
   final Function onRemove;
+  final Function? onBook;
 
-  const WishlistCard({super.key, required this.room, required this.onRemove});
+  const WishlistCard({
+    super.key,
+    required this.room,
+    required this.onRemove,
+    this.onBook,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -794,7 +1056,11 @@ class WishlistCard extends StatelessWidget {
                       width: 60,
                       height: 38,
                       fontSize: 13,
-                      onTap: () {},
+                      onTap: () {
+                        if (onBook != null) {
+                          onBook!();
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -818,6 +1084,8 @@ class BookingCard extends StatelessWidget {
   final String checkOut;
   final String total;
   final String nights;
+  final String actionLabel;
+  final Function? onCancel;
 
   const BookingCard({
     super.key,
@@ -830,6 +1098,8 @@ class BookingCard extends StatelessWidget {
     required this.checkOut,
     required this.total,
     required this.nights,
+    this.actionLabel = 'Cancel',
+    this.onCancel,
   });
 
   @override
@@ -854,8 +1124,8 @@ class BookingCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(26)),
-              image:
-                  DecorationImage(image: AssetImage(image), fit: BoxFit.cover),
+              image: DecorationImage(
+                  image: roomImage(image), fit: BoxFit.cover),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -959,14 +1229,18 @@ class BookingCard extends StatelessWidget {
                       ],
                     ),
                     PillButton(
-                      text: 'Cancel',
+                      text: actionLabel,
                       width: 86,
                       height: 44,
                       fontSize: 13,
                       bgColor: Colors.transparent,
                       textColor: kMainText,
                       borderColor: Colors.white.withAlpha(60),
-                      onTap: () {},
+                      onTap: () {
+                        if (onCancel != null) {
+                          onCancel!();
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -1067,7 +1341,7 @@ class RecentBookingRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   image: DecorationImage(
-                      image: AssetImage(image), fit: BoxFit.cover),
+                      image: roomImage(image), fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1247,6 +1521,7 @@ class UserRow extends StatelessWidget {
   final String role;
   final Color avatarColor;
   final Color avatarTextColor;
+  final Function? onMenuTap;
 
   const UserRow({
     super.key,
@@ -1256,6 +1531,7 @@ class UserRow extends StatelessWidget {
     required this.role,
     required this.avatarColor,
     required this.avatarTextColor,
+    this.onMenuTap,
   });
 
   @override
@@ -1313,7 +1589,14 @@ class UserRow extends StatelessWidget {
             children: [
               Tag(text: role, bgColor: tagBg, textColor: tagText),
               const SizedBox(width: 6),
-              const Icon(Icons.more_vert, color: kMainText, size: 20),
+              GestureDetector(
+                onTap: () {
+                  if (onMenuTap != null) {
+                    onMenuTap!();
+                  }
+                },
+                child: const Icon(Icons.more_vert, color: kMainText, size: 20),
+              ),
             ],
           ),
         ],
@@ -1372,6 +1655,8 @@ class BottomBar extends StatelessWidget {
               if (screens[i] == 'LOGOUT') {
                 FirebaseService.logOut();
                 Navigator.popUntil(context, (route) => route.isFirst);
+              } else if (screens[i] == 'PROFILE') {
+                showProfileSheet(context);
               } else {
                 Navigator.pushReplacement(
                   context,
@@ -1431,10 +1716,115 @@ class GuestBar extends StatelessWidget {
         const HomeScreen(),
         const OrdersScreen(),
         const WishlistScreen(),
-        const LoginScreen(),
+        'PROFILE',
       ],
     );
   }
+}
+
+// ---------- Profile & Logout popup for Guest bottom bar ----------
+void showProfileSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: kCard,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (sheetContext) {
+      return FutureBuilder<AppUser?>(
+        future: FirebaseService.getCurrentUser(),
+        builder: (context, snapshot) {
+          AppUser? user = snapshot.data;
+          String displayName = user?.name ?? 'Guest';
+          String displayEmail = user?.email ?? 'Not logged in';
+          String displayPhone = user?.phone ?? '';
+          String displayRole = (user?.role ?? 'user') == 'admin' ? 'Admin' : 'Guest';
+          String initials = user?.initials ?? 'G';
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: kLavender,
+                        borderRadius: BorderRadius.circular(27),
+                      ),
+                      child: Text(
+                        initials,
+                        style: const TextStyle(
+                          color: kDarkText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            style: const TextStyle(
+                              color: kMainText,
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            displayEmail,
+                            style: const TextStyle(color: kMuted, fontSize: 13),
+                          ),
+                          if (displayPhone.isNotEmpty)
+                            Text(
+                              displayPhone,
+                              style: const TextStyle(color: kMuted, fontSize: 12),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Tag(
+                      text: displayRole,
+                      bgColor: kSoftBrown,
+                      textColor: kMainText,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                PillButton(
+                  text: user == null ? 'Log In' : 'Log Out',
+                  height: 52,
+                  fontSize: 16,
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    if (user != null) {
+                      await FirebaseService.logOut();
+                    }
+                    if (!context.mounted) return;
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LoginScreen(),
+                      ),
+                      (route) => false,
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 // Admin bar
@@ -1502,11 +1892,18 @@ class TapArea extends StatelessWidget {
 // ---------- Picks the right image for a room ----------
 // link (http) -> internet image, "lib/..." -> asset image, otherwise -> photo from gallery
 ImageProvider roomImage(String path) {
+  if (path.isEmpty) {
+    return const AssetImage(img1);
+  }
   if (path.startsWith('http')) {
     return NetworkImage(path);
   }
   if (path.startsWith('lib/')) {
     return AssetImage(path);
   }
-  return MemoryImage(base64Decode(path)); // gallery photo saved as text
+  try {
+    return MemoryImage(base64Decode(path)); // gallery photo saved as text
+  } catch (e) {
+    return const AssetImage(img1);
+  }
 }
